@@ -4,6 +4,8 @@ pipeline {
     environment {
         IMAGE_NAME = 'school-management-demo'
         PORT = '8080'
+        // Ensure Homebrew & Docker CLI paths are available to Jenkins on macOS
+        PATH = "/opt/homebrew/bin:/usr/local/bin:${env.PATH}"
     }
 
     stages {
@@ -15,27 +17,27 @@ pipeline {
 
         stage('Build Docker Image') {
             steps {
-                bat 'docker build -t %IMAGE_NAME%:latest .'
+                sh 'docker build -t ${IMAGE_NAME}:latest .'
             }
         }
 
         stage('Run Test Container') {
             steps {
-                bat 'docker run -d --name school-demo-test -p %PORT%:80 %IMAGE_NAME%:latest'
+                sh 'docker run -d --name school-demo-test -p ${PORT}:80 ${IMAGE_NAME}:latest'
             }
         }
 
         stage('Health Check') {
             steps {
-                bat 'curl -I http://localhost:%PORT%'
+                sh 'sleep 3 && curl -f -I http://localhost:${PORT}'
             }
         }
     }
 
     post {
         always {
-            bat 'docker stop school-demo-test || exit 0'
-            bat 'docker rm school-demo-test || exit 0'
+            sh 'docker stop school-demo-test || true'
+            sh 'docker rm school-demo-test || true'
         }
     }
 }
